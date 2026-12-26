@@ -7,8 +7,14 @@ export function registerStash(pi: ExtensionAPI, agentDir: string) {
 	const drafts: { text: string }[] = [];
 	const { shortcut, popShortcut } = readKeys(join(agentDir, "pi-stash.json"));
 
-	function update(ctx: ExtensionContext) {
+	let hintTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function update(ctx: ExtensionContext, hint: string) {
 		ctx.ui.setStatus("pi-stash", drafts.length ? `stash: ${drafts.length}` : undefined);
+		clearTimeout(hintTimer);
+		ctx.ui.setWidget("pi-stash", [hint]);
+		hintTimer = setTimeout(() => ctx.ui.setWidget("pi-stash", undefined), 2000);
+		hintTimer.unref();
 	}
 
 	function restore(ctx: ExtensionContext, index: number) {
@@ -17,7 +23,7 @@ export function registerStash(pi: ExtensionAPI, agentDir: string) {
 		if (ctx.ui.getEditorText()) return ctx.ui.notify("Stash or clear the current draft first.", "warning");
 		ctx.ui.setEditorText(draft.text);
 		drafts.splice(index, 1);
-		update(ctx);
+		update(ctx, `Draft restored. Remaining: ${drafts.length}`);
 	}
 
 	function pop(ctx: ExtensionContext) {
@@ -42,7 +48,7 @@ export function registerStash(pi: ExtensionAPI, agentDir: string) {
 			if (!text) return list(ctx);
 			drafts.push({ text });
 			ctx.ui.setEditorText("");
-			update(ctx);
+			update(ctx, `Draft saved. Total: ${drafts.length}`);
 		},
 	});
 	const description = "Restore the newest stashed draft without sending it";
@@ -51,7 +57,9 @@ export function registerStash(pi: ExtensionAPI, agentDir: string) {
 	pi.registerCommand("stash-msg-list", { description: "Choose a stashed draft", handler: (_, ctx) => list(ctx) });
 	pi.on("session_shutdown", (_, ctx) => {
 		drafts.length = 0;
-		update(ctx);
+		clearTimeout(hintTimer);
+		ctx.ui.setWidget("pi-stash", undefined);
+		ctx.ui.setStatus("pi-stash", undefined);
 	});
 }
 
