@@ -1,0 +1,9 @@
+{
+  "name": "@xz-dev/pi-stash",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["pi-package"],
+  "pi": { "extensions": ["./index.ts"] },
+  "scripts": { "check": "node --test test/*.test.mjs" }
+}
